@@ -5,7 +5,7 @@ const jwt = require('jsonwebtoken');
 const auth = require('../middleware/auth');
 const User = require('../models/User');
 
-// Import models for cleanup (Delete Account feature)
+// Import models for data cleanup when deleting account
 const Club = require('../models/Club');
 const Post = require('../models/Post');
 const Comment = require('../models/Comment');
@@ -42,7 +42,7 @@ router.post('/register', async (req, res) => {
     jwt.sign(
       payload,
       JWT_SECRET,
-      { expiresIn: '7d' }, // Token lasts 7 days
+      { expiresIn: '7d' },
       (err, token) => {
         if (err) throw err;
         res.json({ token });
@@ -103,21 +103,22 @@ router.get('/user', auth, async (req, res) => {
   }
 });
 
-// @route   PUT /api/auth/profile
-// @desc    Update user profile (Bio, Genres)
+// @route   PUT /api/auth/update-profile
+// @desc    Update user profile (Bio, Genres, Books)
 // @access  Private
-router.put('/profile', auth, async (req, res) => {
+// FIX: Renamed from '/profile' to '/update-profile' to match frontend request
+router.put('/update-profile', auth, async (req, res) => {
   try {
     const { bio, genres, favBooks, readingPace } = req.body;
     
     const user = await User.findById(req.user.userId);
     if (!user) return res.status(404).json({ msg: 'User not found' });
 
-    // Update fields
-    if (bio) user.bio = bio;
-    if (genres) user.genres = genres;
-    if (favBooks) user.favBooks = favBooks;
-    if (readingPace) user.readingPace = readingPace;
+    // Update fields only if they are sent
+    if (bio !== undefined) user.bio = bio;
+    if (genres !== undefined) user.genres = genres;
+    if (favBooks !== undefined) user.favBooks = favBooks;
+    if (readingPace !== undefined) user.readingPace = readingPace;
 
     await user.save();
     res.json(user);
